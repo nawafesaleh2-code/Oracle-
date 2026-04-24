@@ -1,0 +1,78 @@
+// Oracle — Prisma schema
+// Datasource: SQLite for local simplicity. Swap to PostgreSQL/MySQL by
+// updating `provider` + `url` and re-running `prisma migrate dev`.
+//
+// Note on JSON: SQLite does not support Prisma's `Json` scalar. Fields that
+// logically hold JSON (tags, preferences, articlesIds) are stored as `String`
+// containing a JSON-encoded value. Use helpers in `lib/db.ts` to (de)serialize.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Article {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  title       String
+  subtitle    String?
+  /// Rich text content: JSON-encoded document or plain string.
+  content     String
+  author      String
+  coverImage  String
+  /// JSON-encoded string array, e.g. `["AI","Markets"]`.
+  tags        String   @default("[]")
+  isPublished Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([isPublished, createdAt])
+}
+
+model Subscriber {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  /// JSON-encoded preferences object, e.g. `{"topics":["AI","Design"]}`.
+  preferences  String   @default("{}")
+  subscribedAt DateTime @default(now())
+  isActive     Boolean  @default(true)
+
+  interactions UserInteraction[]
+
+  @@index([isActive])
+}
+
+model NewsletterDraft {
+  id          String    @id @default(cuid())
+  subject     String
+  /// HTML body of the newsletter.
+  content     String
+  sentAt      DateTime?
+  createdByAI Boolean   @default(false)
+  /// JSON-encoded array of Article IDs referenced in this draft.
+  articlesIds String    @default("[]")
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([sentAt])
+}
+
+model UserInteraction {
+  id           String   @id @default(cuid())
+  subscriberId String
+  /// Slug of the article that was read. Kept as a plain string (no FK) so
+  /// historical interactions survive article deletion.
+  articleSlug  String
+  readAt       DateTime @default(now())
+  /// Time spent reading in seconds.
+  timeSpent    Int      @default(0)
+
+  subscriber Subscriber @relation(fields: [subscriberId], references: [id], onDelete: Cascade)
+
+  @@index([subscriberId, readAt])
+  @@index([articleSlug])
+}

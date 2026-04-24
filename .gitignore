@@ -37,3 +37,9 @@ next-env.d.ts
 # IDE
 .idea/
 .vscode/
+
+# prisma / sqlite
+/prisma/dev.db
+/prisma/dev.db-journal
+/prisma/*.db
+/prisma/*.db-journal
