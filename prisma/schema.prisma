@@ -73,6 +73,7 @@ model UserInteraction {
 
   subscriber Subscriber @relation(fields: [subscriberId], references: [id], onDelete: Cascade)
 
+  @@unique([subscriberId, articleSlug])
   @@index([subscriberId, readAt])
   @@index([articleSlug])
 }
